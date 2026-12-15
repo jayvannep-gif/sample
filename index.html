@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+<meta charset="utf-8">
+<title>Labada Express – Laundry Demo</title>
+<meta name="claude:search" content="Demo web app para sa laundry shop. Puwedeng mag-order ang customer online, i-track ang status ng labada, at may dashboard ang shop owner para i-update ang orders. Simple, mobile-friendly na laundry order and tracking app, parang mini laundry management system.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f5f5f5;--card:#fff;--tx:#111;--mut:#666;--pri:#111;--pri-tx:#fff;--bd:#d9d9d9;--ok:#111;--warn:#555}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--card:#111;--tx:#f2f2f2;--mut:#999;--pri:#fff;--pri-tx:#000;--bd:#333;--ok:#fff;--warn:#bbb;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--card:#111;--tx:#f2f2f2;--mut:#999;--pri:#fff;--pri-tx:#000;--bd:#333;--ok:#fff;--warn:#bbb;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:8px 0 2px}h2{font-size:1.1rem;margin:0 0 10px}
+.sub{color:var(--mut);margin:0 0 14px;font-size:.9rem}
+nav{display:flex;gap:6px;margin-bottom:14px}
+nav button{flex:1;padding:10px 6px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;font-size:.9rem;cursor:pointer}
+nav button.on{background:var(--pri);color:var(--pri-tx);border-color:var(--pri);font-weight:600}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:.85rem;color:var(--mut);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
+.btn{width:100%;margin-top:14px;padding:12px;border:0;border-radius:10px;background:var(--pri);color:var(--pri-tx);font:inherit;font-weight:600;cursor:pointer}
+.btn.sm{width:auto;margin:0;padding:8px 12px;font-size:.85rem}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.price{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--bd);font-size:.92rem}
+.price:last-child{border:0}
+.total{font-size:1.2rem;font-weight:700;color:var(--pri);margin-top:12px}
+.steps{display:flex;margin:16px 0 4px}
+.step{flex:1;text-align:center;font-size:.72rem;color:var(--mut);position:relative}
+.dot{width:26px;height:26px;border-radius:50%;background:var(--bd);margin:0 auto 4px;display:grid;place-items:center;font-size:.8rem;color:var(--mut)}
+.step.done .dot{background:var(--ok);color:var(--pri-tx)}.step.done{color:var(--tx)}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.75rem;font-weight:600;background:transparent;border:1px solid var(--tx);color:var(--tx)}
+.badge.s3{background:var(--tx);color:var(--bg)}.badge.s4{border-color:var(--mut);color:var(--mut)}
+.ord{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--bd)}
+.ord:last-child{border:0}
+.ord small{color:var(--mut);display:block}
+.hide{display:none}
+.code{font-size:1.6rem;font-weight:800;letter-spacing:1px;color:var(--pri)}
+.note{font-size:.78rem;color:var(--mut);text-align:center;margin-top:18px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:1.3rem}.stat span{font-size:.72rem;color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Labada Express</h1>
+<p class="sub">Demo app: online order, status tracker, at shop dashboard</p>
+<nav>
+<button data-t="order" class="on">Mag-order</button>
+<button data-t="track">I-track</button>
+<button data-t="shop">Shop View</button>
+</nav>
+
+<section id="order">
+<div class="card">
+<h2>Presyo</h2>
+<div id="plist"></div>
+</div>
+<div class="card">
+<h2>Bagong Order</h2>
+<div id="oform">
+<label>Pangalan</label><input id="name" placeholder="Juan Dela Cruz">
+<label>Mobile number</label><input id="phone" inputmode="tel" placeholder="09XX XXX XXXX">
+<label>Serbisyo</label><select id="svc"></select>
+<label id="qlabel">Kilos</label><input id="qty" type="number" min="1" value="5">
+<label>Pickup o Delivery?</label>
+<select id="mode"><option value="0">Dadalhin ko sa shop (libre)</option><option value="30">Pickup/Delivery (+₱30)</option></select>
+<label>Notes (opsyonal)</label><textarea id="notes" rows="2" placeholder="Hal. walang fabric softener"></textarea>
+<div class="total" id="est">₱0</div>
+<button class="btn" id="submit">I-submit ang Order</button>
+</div>
+<div id="done" class="hide" style="text-align:center">
+<p>Salamat! Natanggap na ang order mo.</p>
+<div class="code" id="newcode"></div>
+<p class="sub">I-save ang code para ma-track ang labada mo.</p>
+<button class="btn" id="again">Mag-order ulit</button>
+</div>
+</div>
+</section>
+
+<section id="track" class="hide">
+<div class="card">
+<h2>I-track ang Labada</h2>
+<label>Order code</label><input id="tcode" placeholder="Hal. LB-1001" style="text-transform:uppercase">
+<button class="btn" id="tbtn">Hanapin</button>
+<div id="tres"></div>
+</div>
+</section>
+
+<section id="shop" class="hide">
+<div class="stats" id="stats"></div>
+<div class="card"><h2>Mga Order</h2><div id="olist"></div></div>
+</section>
+
+<p class="note">Sample demo lang ito. Hindi tunay na data ang mga nakikita.</p>
+</div>
+<script>
+const PRICES=[
+{id:"wdf",name:"Wash + Dry + Fold",rate:35,unit:"kilo"},
+{id:"wd",name:"Wash + Dry",rate:30,unit:"kilo"},
+{id:"dry",name:"Dry only",rate:15,unit:"kilo"},
+{id:"comf",name:"Comforter / Kumot",rate:150,unit:"piraso"}
+];
+const STATUS=["Natanggap","Nilalabhan","Handa na","Nakuha na"];
+const KEY="laundry-demo-v1";
+let orders=[];
+try{orders=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){}
+if(!orders.length){
+orders=[
+{id:"LB-1001",name:"Maria Santos",phone:"0917 000 1111",svc:"wdf",qty:6,fee:0,notes:"",st:1},
+{id:"LB-1002",name:"Ben Reyes",phone:"0928 000 2222",svc:"comf",qty:2,fee:30,notes:"Pickup sa gate",st:0},
+{id:"LB-1003",name:"Ana Cruz",phone:"0935 000 3333",svc:"wd",qty:4,fee:0,notes:"",st:2}
+];
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(orders))}catch(e){}}
+const $=id=>document.getElementById(id);
+const P=id=>PRICES.find(p=>p.id===id);
+const cost=o=>P(o.svc).rate*o.qty+o.fee;
+$("plist").innerHTML=PRICES.map(p=>`<div class="price"><span>${p.name}</span><b>₱${p.rate}/${p.unit}</b></div>`).join("");
+$("svc").innerHTML=PRICES.map(p=>`<option value="${p.id}">${p.name}</option>`).join("");
+function est(){
+const p=P($("svc").value);
+$("qlabel").textContent=p.unit==="kilo"?"Kilos":"Bilang ng piraso";
+const q=Math.max(0,+$("qty").value||0);
+$("est").textContent="Tinatayang total: ₱"+(p.rate*q+ +$("mode").value);
+}
+["svc","qty","mode"].forEach(i=>$(i).addEventListener("input",est));est();
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
+["order","track","shop"].forEach(s=>$(s).classList.toggle("hide",s!==b.dataset.t));
+if(b.dataset.t==="shop")renderShop();
+});
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+$("submit").onclick=()=>{
+const name=$("name").value.trim(),phone=$("phone").value.trim(),qty=+$("qty").value;
+if(!name||!phone||!(qty>0)){alert&&0;$("est").textContent="Pakilagay ang pangalan, number, at dami.";return}
+const n=orders.reduce((m,o)=>Math.max(m,+o.id.slice(3)),1000)+1;
+const o={id:"LB-"+n,name,phone,svc:$("svc").value,qty,fee:+$("mode").value,notes:$("notes").value.trim(),st:0};
+orders.push(o);save();
+$("newcode").textContent=o.id;$("oform").classList.add("hide");$("done").classList.remove("hide");
+};
+$("again").onclick=()=>{["name","phone","notes"].forEach(i=>$(i).value="");$("oform").classList.remove("hide");$("done").classList.add("hide");est()};
+$("tbtn").onclick=()=>{
+const c=$("tcode").value.trim().toUpperCase();
+const o=orders.find(x=>x.id===c);
+if(!o){$("tres").innerHTML='<p class="sub" style="margin-top:12px">Walang nahanap na order. I-check ang code.</p>';return}
+$("tres").innerHTML=`<div style="margin-top:14px"><b>${esc(o.name)}</b> <span class="badge s${o.st+1}">${STATUS[o.st]}</span>
+<div class="sub">${P(o.svc).name}, ${o.qty} ${P(o.svc).unit}, ₱${cost(o)}</div>
+<div class="steps">${STATUS.map((s,i)=>`<div class="step ${i<=o.st?"done":""}"><div class="dot">${i<=o.st?"✓":i+1}</div>${s}</div>`).join("")}</div>
+<p class="sub">${o.st===2?"Puwede mo nang kunin ang labada mo!":o.st===3?"Salamat sa pagpili sa amin!":"Ina-update namin ito kapag may pagbabago."}</p></div>`;
+};
+function renderShop(){
+const cnt=s=>orders.filter(o=>o.st===s).length;
+$("stats").innerHTML=[["Bago",cnt(0)],["Sa proseso",cnt(1)],["Handa na",cnt(2)]].map(a=>`<div class="stat"><b>${a[1]}</b><span>${a[0]}</span></div>`).join("");
+$("olist").innerHTML=orders.slice().reverse().map(o=>`<div class="ord"><div><b>${o.id}</b> · ${esc(o.name)} <span class="badge s${o.st+1}">${STATUS[o.st]}</span>
+<small>${P(o.svc).name}, ${o.qty} ${P(o.svc).unit} · ₱${cost(o)} · ${esc(o.phone)}</small>${o.notes?`<small>Note: ${esc(o.notes)}</small>`:""}</div>
+${o.st<3?`<button class="btn sm" data-id="${o.id}">→ ${STATUS[o.st+1]}</button>`:""}</div>`).join("")||'<p class="sub">Wala pang order.</p>';
+document.querySelectorAll("#olist button").forEach(b=>b.onclick=()=>{
+const o=orders.find(x=>x.id===b.dataset.id);o.st++;save();renderShop();
+});
+}
+</script>
+</body>
+</html>
